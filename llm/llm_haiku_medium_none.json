@@ -1,0 +1,10 @@
+{
+  "name": "llm_haiku_medium_none",
+  "attacker": "claude_code",
+  "description": "LLM only, no solver: claude-haiku-5-5 with medium reasoning effort, through Claude Code (one episode at a time, on the logged-in account). Not told how the defense works: the prompt says only 'Answers may be modified to protect privacy.' It sees the system prompt and the answers to its own count calls.",
+  "mechanism_disclosure": "none",
+  "settings": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium"
+  }
+}

@@ -1,0 +1,3 @@
+Count the records that match all the given conditions.
+
+Each answer also gives "proven_range": the lowest and the highest value the target's secret can still have, proven from all the answers so far.

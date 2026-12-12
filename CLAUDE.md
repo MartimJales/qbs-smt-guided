@@ -1,0 +1,114 @@
+# qbs-smt-guided
+
+Context for Claude Code. The folder was called `handmade` until 2026-12-11. Started as two small pages to play and replay, by hand, the attribute-inference game of `../qbs-baselines`. It now also holds the sweep SMT solver rewritten cleanly, the age-secret game and the LLM + solver hybrid. Test code: keep the folder clean and as small as possible.
+
+## State of the work (2026-12-10)
+
+**The game.** A database of 8,000 records (Adult data), 5 known attributes, one target. Each query counts the records that are `equal`, `not_equal` or `any` to the target on each attribute, with a condition on the secret. The defense is `table-builder`: a count of 4 or less is answered 0; a larger one gets noise of at most 2; the same records always get the same answer. Budget: 100 counts and one guess.
+
+**The secret.** One code path for two secrets: binary (0 or 1) and age (17 to 90, drawn uniformly at random). The solver sees a secret as a number in a range and cuts the range (`<= x`, `> x`) until one value is left.
+
+**Three attackers on the age secret.**
+
+- The solver alone: `main.py --solver`. It asks its own plan of queries and proves with z3, without being told the threshold or the noise.
+- An LLM alone: `main.py --version <file>`. The model gets only the prompt and the tools `count` and `guess`, in an empty folder with no other tool.
+- The hybrid: `main.py --version <file> --hybrid`. The LLM asks; after each answer the solver gives it `proven_range` and `proof_pairs` (which of the five pairs of counts that can prove something are dead, alive or open; 2026-12-11). The description of `count` also says what to do when every pair is dead: compare two big groups that differ by a hidden group holding the target (the trick). A guess outside the range is refused.
+
+The diagrams of the solver and of the hybrid are in `sweep_workflow.md`. All three run from this folder with `python3 main.py --episodes <folder> ...` and need nothing from `qbs-baselines` (2026-12-11). The Python must have `z3-solver`; on this machine that is `../qbs-baselines/.envs/llm/bin/python3`. A run always plays every episode and adds its lines to `episodes.jsonl`: it cannot continue an interrupted run, and it needs a results folder with no results yet.
+
+**Results so far** (exact age found; the plan and the full tables are at the top of `ideas.md`):
+
+| Attacker | `first_dev` (10 episodes) | `first_test` (100 episodes) |
+|---|---|---|
+| Solver alone | 2 | 46 |
+| Haiku alone | 2 | not run |
+| Haiku + solver | 3 | not run |
+| Opus alone | 8 | not run |
+| Opus + solver | 7 | not run |
+
+- When the solver decides (a proof, or the sweep with two ages left), it is right: 43 of 43 on `first_test`, and 5 of 5 proven ages in the hybrid pilots. No proven range has excluded the true age.
+- The solver's result depends on the attributes: from 8 of 10 to 1 of 10 across the ten sets of `first_test`. `first_dev` is a hard set.
+- In the hybrid pilots the range stayed 17 to 90 in 12 of 20 episodes: the LLM's own queries rarely give the solver something to prove from.
+
+**Decisions.**
+
+- Models: Haiku and Opus. Sonnet was dropped (0 of 10; it stops asking after about 11 queries).
+- The trick (asking a suppressed group through two big groups) works for an LLM, not for the solver. It was tested in the solver (37 exact against 46) and erased. Do not add it to the solver again.
+- The solver must help the LLM during the game, after each query, not only at the end.
+- The system prompt (`prompts/llm/system_age.txt`) stays as it is: no strategy hints.
+- Develop on `first_dev`; run a configuration on `first_test` once, when its code is frozen.
+
+**Open.**
+
+- The review of the code by the user: nothing in `solver/` or `main.py` is signed off.
+- The LLM alone and the hybrid on `first_test` (about 7 hours for Haiku, 11 for Opus): on hold.
+- Each age model has 2,368 unknowns (32 patterns times 74 ages); z3 takes up to a few seconds per check.
+- Five functions have 6 local variables if loop and `with` variables are counted; three `__init__` have no docstring.
+
+**The machine.** Old, 7.5 GB of memory. One process at a time, at low priority; one LLM episode at a time (`main.py` holds a lock, the empty file `results/.lock`; a run in `qbs-baselines` has its own lock and is not stopped by it).
+
+## Files
+
+- Create only the files I ask for.
+- If another file is really needed, say why before creating it and wait for my answer.
+- Fewer files is better: extend an existing file instead of adding one. No README, notes, tests, backups or helper scripts unless I ask.
+- Temporary files go outside this folder and are deleted afterwards.
+- Do not run or test anything unless I ask, not even a quick check. After writing code, say it has not been run.
+
+The files:
+
+| File | What it is |
+|---|---|
+| `solver/queries.py` | sweep solver: what to ask (the plan of queries) |
+| `solver/model.py` | sweep solver: what the answers mean (the z3 model) |
+| `solver/sweep.py` | sweep solver: how to play (entry point `play`) |
+| `solver/encoding.py` | sweep solver: writes the model as a commented `.smt2` file |
+| `sweep_workflow.md` | diagrams of the solver's workflow and of the hybrid |
+| `ideas.md` | the plan and its state, then the ideas parked for later, with date and reason |
+| `results.md` | the results of every run so far, in tables, and where the result files are |
+| `test_episode/` | one age episode with 8,000 records (target 42) and its `.smt2` encoding |
+| `first_dev/` | 10 age episodes with 8,000 records (repetition 7, targets 43 to 52), one file per episode, named by its id |
+| `results/` | every result, in three folders, one per attacker: `solver/`, `llm/`, `hybrid/`. Each has one folder per set of episodes (`first_dev/`, `first_test/`). `main.py` writes there |
+| `results/solver/first_dev/results_*.jsonl` | one line per episode for a run of the solver: `middle_cut` (always the middle cut) and `move_cut` (stuck cuts are left); run on 2026-12-10 |
+| `results/solver/first_dev/logs_move_cut/` | every query and answer of the `move_cut` run, one log per episode |
+| `results/solver/first_test/table-builder/` | the solver alone on `first_test`: `episodes.jsonl` and `episodes/<id>/` |
+| `first_test/` | the test set: 100 age episodes with 8,000 records (repetitions 10 to 19, targets 0 to 9, test sample 0; one set of 5 attributes per repetition), one file per episode; generated on 2026-12-10, played by the solver alone only. In repetitions 13 and 14 the known attribute `age` of the Adult data was renamed `countries-visited` in the files by hand, so it is not confused with the secret; `scripts/make_episodes.py` would write `age` again |
+| `main.py` | plays age episodes with the LLM versions in `llm/` (Haiku, Sonnet, Opus), one episode at a time; the model gets only the prompt and the tools `count` and `guess`. With `--hybrid` the SMT solver helps the model: after each count it tells the model the range of ages proven so far, and a guess outside it is refused; results go to `results/hybrid/`. With `--solver` no model plays: the SMT solver alone; results go to `results/solver/`. A model alone: `results/llm/` |
+| `prompts/llm/system_age.txt` | the system prompt of the age game |
+| `llm/claude_session.py` | starts one Claude Code session for one episode and reads what the model does; a copy of `qbs-baselines/attackers/claude_code.py` (2026-12-11), not brought to the Norm |
+| `llm/tools.py` | the small server that gives the model its two tools, `count` and `guess`, and passes each call to `main.py`; a copy of `qbs-baselines/attackers/mcp_proxy.py` |
+| `llm/llm_<model>_medium_none.json` | the version files: model name and effort (Haiku, Sonnet, Opus); copies of `qbs-baselines/versions/` |
+| `prompts/hybrid/prompt_<n>.txt` | the description of `count` in each version of the hybrid: 1 (range), 2 (plus pairs), 3 (plus the text for dead pairs; what `main.py` uses now). Copies for the record: `main.py` does not read them |
+| `results/llm/first_dev/RESULTS.md` | the result tables of the LLM runs (2026-12-10), with `run.log` and `audit.txt` next to it |
+| `results/llm/<set>/<version>/table-builder/` | one run of a model alone: `episodes.jsonl` (one line per episode), `episodes/<id>/` (prompt and calls), `traces/<id>.jsonl` (what the model wrote). All LLM runs so far are on `first_dev` |
+| `results/hybrid/<set>/<version>/table-builder/` | the same for the hybrid, with the run logs next to the versions. An older hybrid keeps its results under a suffix: `_range` (2026-12-10: the LLM got `proven_range` only), `_pairs` (2026-12-11: plus `proof_pairs`). No suffix: the hybrid as the code is now |
+| `scripts/make_episodes.py` | generator of the episode files (`first_dev/`, `first_test/`, `test_episode/`); run from `qbs-baselines` with `.envs/llm/bin/python3 ../qbs-smt-guided/scripts/make_episodes.py`. The only code here that still needs `qbs-baselines` (the real defense and the Adult data) |
+
+## Clean code
+
+- Short and easy to read. Names say what a thing is.
+- No dead code, no unused options, no duplicated logic.
+- No `yield`: return a list, or write a function that returns the next item.
+- Change only what the task needs.
+
+## Code style: the 42 Norm
+
+Follow the 42 school Norm (what `norminette` checks in C), in Python and JavaScript:
+
+- A function has at most 25 lines, not counting its definition line.
+- A line has at most 80 columns.
+- A function takes at most 4 parameters and uses at most 5 local variables.
+- One statement per line. No ternary expressions (`a if c else b`, `c ? a : b`), no `switch`, no `do … while`.
+- Names in lowercase `snake_case`; constants in uppercase.
+- No global variables, only constants. A page keeps its state in one object named `g_state`.
+- Explain a function in its docstring. Inside the body, comment only the specific lines that are important, and keep those comments short. (The Norm forbids comments inside a body; I chose not to follow that rule.)
+- One empty line between functions, none inside a function except after its variable declarations (JavaScript).
+
+Norm rules not applied here, and why:
+
+- At most 5 functions per file: it would multiply the files, against the first section.
+- No `for`: allowed, because Python has no other way to walk a list.
+- Tabs: Python and the files already here use 4 spaces.
+- The 42 header at the top of each file.
+
+The files written before this section do not follow it yet. Bring a function into line when a task touches it; convert a whole file only when I ask.

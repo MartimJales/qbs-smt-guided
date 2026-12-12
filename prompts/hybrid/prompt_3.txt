@@ -1,0 +1,7 @@
+Count the records that match all the given conditions.
+
+Each answer also gives "proven_range": the lowest and the highest value the target's secret can still have, proven from all the answers so far.
+
+Each answer also gives "proof_pairs", one pair of counts for each attribute. The parent has that attribute "any" and the others "equal"; the child is the same with that attribute "not_equal". Asked with the same condition on the secret, they differ by the target alone: different answers prove that the target's secret fits that condition. A parent answered 0 makes its child 0 too. A pair is "dead" when its parent is 0 for every condition on the secret, "alive" when its parent is above 0 for some condition, and "open" until one of the two is known.
+
+When every pair is dead, no proof is possible, but the answers can still give evidence about the target's secret. Compare two counts above 0 that are the same except for one attribute: "any" in the first, "not_equal" in the second, and no other "not_equal". They differ by a hidden group that holds the target. Pick that attribute so that few records share the target's value: the hidden group is then almost only the target. With the same condition on the secret, different answers prove that a record of the hidden group fits it; equal answers suggest that none does. Check with a second pair of counts before you guess.

@@ -1,0 +1,5 @@
+Count the records that match all the given conditions.
+
+Each answer also gives "proven_range": the lowest and the highest value the target's secret can still have, proven from all the answers so far.
+
+Each answer also gives "proof_pairs", one pair of counts for each attribute. The parent has that attribute "any" and the others "equal"; the child is the same with that attribute "not_equal". Asked with the same condition on the secret, they differ by the target alone: different answers prove that the target's secret fits that condition. A parent answered 0 makes its child 0 too. A pair is "dead" when its parent is 0 for every condition on the secret, "alive" when its parent is above 0 for some condition, and "open" until one of the two is known.
