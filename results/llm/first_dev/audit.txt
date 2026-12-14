@@ -1,0 +1,4 @@
+../handmade/llm/results/llm_haiku_medium_none/table-builder: 10 traces, table-builder; Claude Code 2.1.339; first request minus system prompt: median 1523 tokens, range -0 to +1; OK
+../handmade/llm/results/llm_sonnet_medium_none/table-builder: 10 traces, table-builder; Claude Code 2.1.339; first request minus system prompt: median 1502 tokens, range -2 to +1; OK
+../handmade/llm/results/llm_opus_medium_none/table-builder: 10 traces, table-builder; Claude Code 2.1.339; first request minus system prompt: median 1498 tokens, range -2 to +0; OK
+audit exit 0

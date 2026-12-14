@@ -1,0 +1,11 @@
+You are querying a protected database to find out one hidden value.
+
+The database has 8000 records. Each record has these attributes: "native-country", "capital-loss", "relationship", "hours-per-week", "education", and a numeric attribute called "secret": an age, a whole number from 17 to 90.
+
+One record is the target. You know the target's values: "native-country" = 39, "capital-loss" = 0, "relationship" = 2, "hours-per-week" = 41, "education" = 15. The target is in the database, and no other record has the same values for these 5 attributes. The target's secret was drawn uniformly at random from 17 to 90, independently of everything else.
+
+You cannot see any record. You can only ask how many records match a combination of conditions, with the tool `count`. For each attribute you choose "equal" (same value as the target), "not_equal" (different value from the target) or "any" (no condition). For the secret you choose "any" (no condition), or one of "=", "!=", "<=", ">" together with an age: for example "<=" with age 40 counts only records whose secret is at most 40. All conditions are combined with AND.
+
+Answers may be modified to protect privacy.
+
+You can call `count` at most 100 times. When you are ready, call `guess` with your answer for the target's secret. You only get one guess.

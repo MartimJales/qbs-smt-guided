@@ -1,0 +1,9 @@
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "equal", "secret": "any"}, "result": {"count": 0, "calls_left": 99}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "equal", "secret": "<=", "age": 53}, "result": {"count": 0, "calls_left": 98}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "equal", "secret": "any"}, "result": {"count": 0, "calls_left": 97}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "equal", "secret": ">", "age": 53}, "result": {"count": 0, "calls_left": 96}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "any", "secret": "any"}, "result": {"count": 43, "calls_left": 95}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "any", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "any", "secret": "any"}, "result": {"count": 1598, "calls_left": 94}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "any", "secret": "<=", "age": 30}, "result": {"count": 7, "calls_left": 93}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "any", "secret": "<=", "age": 45}, "result": {"count": 19, "calls_left": 92}, "is_error": false}
+{"action": "guess", "arguments": {"secret": 40}, "result": {"accepted": true}, "is_error": false}

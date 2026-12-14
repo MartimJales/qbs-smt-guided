@@ -1,0 +1,6 @@
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "equal", "secret": "any"}, "result": {"count": 0, "calls_left": 99}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "equal", "sex": "equal", "education": "equal", "native-country": "any", "secret": "any"}, "result": {"count": 0, "calls_left": 98}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "equal", "capital-gain": "any", "sex": "equal", "education": "equal", "native-country": "any", "secret": "any"}, "result": {"count": 0, "calls_left": 97}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "any", "capital-gain": "any", "sex": "equal", "education": "equal", "native-country": "any", "secret": "any"}, "result": {"count": 119, "calls_left": 96}, "is_error": false}
+{"action": "count", "arguments": {"hours-per-week": "any", "capital-gain": "any", "sex": "equal", "education": "equal", "native-country": "any", "secret": "<=", "age": 30}, "result": {"count": 22, "calls_left": 95}, "is_error": false}
+{"action": "guess", "arguments": {"secret": 53}, "result": {"accepted": true}, "is_error": false}

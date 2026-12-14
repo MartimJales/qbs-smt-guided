@@ -1,0 +1,21 @@
+age_k5_n8000_r7_i43_t13
+  1  E E E E * | > 53   ->   24       0.2s
+  2  E E E E N | > 53   ->   23       0.2s
+  3  E E E E * | > 72   ->   12       0.2s
+  4  E E E E N | > 72   ->   12       0.2s
+  5  E E E E * | <= 72  ->   23       0.3s
+  6  E E E E N | <= 72  ->   22       0.3s
+  7  E E E E * | > 63   ->   13       0.3s
+  8  E E E E N | > 63   ->   13       0.3s
+  9  E E E E * | <= 63  ->   22       0.3s
+ 10  E E E E N | <= 63  ->   18       0.4s
+ 11  E E E E * | > 58   ->   19       0.4s
+ 12  E E E E N | > 58   ->   22       0.4s
+ 13  E E E E * | > 61   ->   16       0.4s
+ 14  E E E E N | > 61   ->   16       0.5s
+ 15  E E E E * | <= 61  ->   21       0.5s
+ 16  E E E E N | <= 61  ->   16       0.5s
+ 17  E E E E * | > 60   ->   16       0.5s
+ 18  E E E E N | > 60   ->   15       0.5s
+SUMMARY {"id": "age_k5_n8000_r7_i43_t13", "decided_by": "proof", "range": [61, 61], "queries": 18, "zeros": 0, "guess": 61, "true": 61, "seconds": 0.6, "checks": 48, "by_z3": 30}
+exit 0

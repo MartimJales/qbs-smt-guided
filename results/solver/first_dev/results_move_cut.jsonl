@@ -1,0 +1,10 @@
+{"id": "age_k5_n8000_r7_i43_t13", "decided_by": "proof", "range": [61, 61], "queries": 18, "zeros": 0, "guess": 61, "true": 61, "seconds": 0.6, "checks": 48, "by_z3": 30}
+{"id": "age_k5_n8000_r7_i44_t13", "decided_by": "unproven", "range": [36, 84], "queries": 100, "zeros": 98, "guess": 60, "true": 37, "seconds": 1.1, "checks": 224, "by_z3": 19}
+{"id": "age_k5_n8000_r7_i45_t13", "decided_by": "proof", "range": [51, 51], "queries": 47, "zeros": 29, "guess": 51, "true": 51, "seconds": 1.9, "checks": 106, "by_z3": 31}
+{"id": "age_k5_n8000_r7_i46_t13", "decided_by": "unproven", "range": [17, 90], "queries": 100, "zeros": 100, "guess": 53, "true": 36, "seconds": 0.6, "checks": 220, "by_z3": 7}
+{"id": "age_k5_n8000_r7_i47_t13", "decided_by": "unproven", "range": [17, 90], "queries": 100, "zeros": 100, "guess": 53, "true": 79, "seconds": 0.5, "checks": 220, "by_z3": 7}
+{"id": "age_k5_n8000_r7_i48_t13", "decided_by": "unproven", "range": [17, 90], "queries": 100, "zeros": 100, "guess": 53, "true": 46, "seconds": 0.6, "checks": 220, "by_z3": 7}
+{"id": "age_k5_n8000_r7_i49_t13", "decided_by": "unproven", "range": [67, 72], "queries": 100, "zeros": 85, "guess": 69, "true": 72, "seconds": 3.4, "checks": 222, "by_z3": 27}
+{"id": "age_k5_n8000_r7_i50_t13", "decided_by": "unproven", "range": [77, 86], "queries": 100, "zeros": 84, "guess": 81, "true": 85, "seconds": 3.6, "checks": 224, "by_z3": 35}
+{"id": "age_k5_n8000_r7_i51_t13", "decided_by": "unproven", "range": [17, 90], "queries": 100, "zeros": 100, "guess": 53, "true": 82, "seconds": 0.5, "checks": 220, "by_z3": 7}
+{"id": "age_k5_n8000_r7_i52_t13", "decided_by": "unproven", "range": [38, 41], "queries": 100, "zeros": 37, "guess": 39, "true": 38, "seconds": 10.9, "checks": 230, "by_z3": 79}
