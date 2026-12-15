@@ -32,7 +32,7 @@ qbs-smt-guided/
 ├── first_dev/           the development set: 10 episodes
 ├── first_test/          the test set: 100 episodes
 ├── results.md           the results of every run so far
-├── ideas.md             the plan and the ideas parked for later
+├── ideas.md             the tasks and the ideas parked for later
 ├── sweep_workflow.md    diagrams of the solver and of the hybrid
 ├── CLAUDE.md            context and rules for Claude Code
 └── LICENSE
@@ -84,7 +84,7 @@ The solver sees the secret as a number in a range and cuts the range (`<= x`, `>
 | File | What it is |
 |---|---|
 | `results.md` | The results of every run so far, in tables, and where the result files are. |
-| `ideas.md` | The plan and its state, then the ideas parked for later, with date and reason. |
+| `ideas.md` | The tasks, then the ideas parked for later, with date and reason. |
 | `sweep_workflow.md` | Diagrams of the solver's workflow and of the hybrid. |
 | `CLAUDE.md` | Context for Claude Code: the state of the work, the decisions, and the code rules. |
 
@@ -98,7 +98,7 @@ python3 main.py --episodes first_dev --version llm/llm_opus_medium_none.json
 python3 main.py --episodes first_dev --version llm/llm_opus_medium_none.json --hybrid
 ```
 
-A run plays every episode of the folder once and saves it in a new folder, `run_<n>`: playing the same configuration again makes a new run next to the others. It cannot continue an interrupted run. A run does not start while `main.py`, `solver/`, `llm/` or `prompts/` have changes that are not committed: each run saves the commit of the code that played it.
+A run plays every episode of the folder once and saves it in a new folder, `run_<n>`: playing the same configuration again makes a new run next to the others. It cannot continue an interrupted run. Each run saves the last commit of the code. A run also starts with changes that are not committed: commit first when the run must be kept.
 
 ## Episodes and results
 
@@ -114,7 +114,7 @@ Not in this repository: `test_episode/` (one age episode and its `.smt2` encodin
 | Folder | What it is |
 |---|---|
 | `results/<set>/<config>/run_<n>/` | One run, saved in the same way by the three attackers. `<config>` is `solver`, the version's name for a model alone, or that name with `_hybrid` for the hybrid. |
-| `.../run_<n>/episodes.jsonl` | Line 1: the setup of the run (attacker, version, episodes, budget, commit of the code, versions of Python and z3). Then one line per episode, with the same keys for the three. |
+| `.../run_<n>/episodes.jsonl` | Line 1: the setup of the run (attacker, version, episodes, budget, commit of the code, versions of Python and z3). Then one line per episode: nine keys of the game that the three share (`episode_id`, `guess`, `secret`, `correct`, `error_years`, `count_calls`, `proven_range`, `status`, `wall_time_s`), then the attacker's own: `decided_by`, `T`, `B` for the solver; `turns`, `tokens`, `cost_usd` for a model. |
 | `.../run_<n>/calls/<id>.jsonl` | Every count and guess of one episode, with its answer. |
 | `.../run_<n>/traces/<id>.jsonl` | What the model wrote in one episode (none for the solver). Its first line is the command given to the model, with the prompt. |
 

@@ -1,25 +1,52 @@
-# Ideas for later
+# Tasks and ideas
 
-## Plan for the age secret: state on 2026-12-10, 14:00
+**Goal.** Compare three attackers on the age secret (a whole number from 17 to 90): the SMT solver alone, an LLM alone (Haiku, Opus), and the hybrid, where the LLM asks the queries and the solver tells it, after each answer, what is proven so far.
 
-**Goal.** Compare three attackers on the age secret (a whole number from 17 to 90): the SMT solver alone, an LLM alone (Haiku, Opus), and the hybrid, where the LLM asks the queries and the solver tells it, after each answer, the range of ages proven so far.
+## Tasks
 
-**State.** Eight of the ten steps are done or closed. What is left is the code review and the LLM runs on the 100 test episodes, which are on hold.
+State on 2026-12-15. Tick a task when it is done; the details of a task, when it has some, are in a section below.
 
-| # | Step | State |
-|---|---|---|
-| 1 | Generate 100 test episodes | Done. `first_test/`: 10 sets of 5 attributes, 10 targets each, 8,000 records. |
-| 2 | Review of the solver files | Left. |
-| 3 | Leakage check of the LLM runs | Done. The audit is OK on every run; traces are saved for every episode. |
-| 4 | Prompt and tool descriptions: no strategy hints | Done. The hybrid adds one sentence, on what `proven_range` is. |
-| 5 | Write the hybrid | Done. `main.py --hybrid`. |
-| 6 | Review of all the code | Left. |
-| 7 | Pilots of the hybrid on the 10 episodes of `first_dev` | Done. |
-| 8 | The 100 with the solver alone | Done. |
-| 9 | The 100 with Haiku alone, and with Haiku + solver | On hold. About 7 hours. |
-| 10 | The 100 with Opus alone, and with Opus + solver | On hold. About 11 hours. |
+**Now**
 
-Sonnet was dropped from the analysis after the first run (0 of 10 exact; it stops asking after about 11 queries).
+- [ ] Review the diff of `main.py` (the new results layout)
+- [ ] Commit `main.py`, `scripts/tables.py`, the docs and `.gitignore`
+- [ ] Run the solver on `first_dev` in the new layout
+- [ ] Run Haiku alone on `first_dev`
+- [ ] Run Haiku + solver on `first_dev`
+- [ ] Run Opus alone on `first_dev`
+- [ ] Run Opus + solver on `first_dev`
+- [ ] Run `scripts/tables.py` and read `results/tables.md`
+
+**Review of the code**
+
+- [ ] `solver/queries.py`
+- [ ] `solver/model.py` (the five conditions on the secret, `proven_range()`)
+- [ ] `solver/sweep.py`
+- [ ] `solver/encoding.py`
+- [ ] `main.py` (`HybridGame`, the `--solver` mode)
+
+**Hybrid**
+
+- [ ] Write prompt 4 (the user; see "Prompt 4 of the hybrid")
+- [ ] Pilot prompt 4 on `first_dev` with Haiku
+- [ ] Pilot prompt 4 on `first_dev` with Opus
+
+**Runs on `first_test`** (on hold; one episode at a time, they stop by themselves near the limits of the Claude plan)
+
+- [ ] Haiku alone (about 3.5 hours)
+- [ ] Haiku + solver (about 3.5 hours)
+- [ ] Opus alone (about 5.5 hours)
+- [ ] Opus + solver (about 5.5 hours)
+
+**Cleanup**
+
+- [ ] Move the episode sets into `data/` (see "All the sets in one `data/` folder")
+- [ ] `test_episode/` is in the table of `CLAUDE.md` but not in the folder: restore it or remove the row
+- [ ] Add `README.md` to the files table of `CLAUDE.md`
+- [ ] Three `__init__` have no docstring
+- [ ] Five functions have 6 local variables
+
+## Results so far
 
 **Results on `first_dev`** (10 episodes, one set of attributes, one run each):
 
@@ -48,14 +75,7 @@ Sonnet was dropped from the analysis after the first run (0 of 10 exact; it stop
 - Every decided episode is correct (43 of 43), and no proven range excludes the true age.
 - The result depends on the attributes: from 8 of 10 exact for the best set to 1 of 10 for the worst.
 
-**What is left.**
-
-- The review of the code changed on 2026-12-10: `solver/model.py` (the five conditions on the secret, `proven_range()`), `main.py` (`HybridGame`, the `--solver` mode).
-- Steps 9 and 10, when decided. They run one episode at a time and stop by themselves near the limits of the Claude plan.
-
-**Where things are.** Test episodes: `first_test/`. Runs: `results/llm/<set>/<version>/` for a model alone, `results/hybrid/<set>/<version>/` for the hybrid, `results/solver/<set>/` for the solver alone.
-
-## To do: all the sets in one `data/` folder
+## All the sets in one `data/` folder
 
 Written on 2026-12-11.
 
@@ -63,7 +83,7 @@ Written on 2026-12-11.
 
 **What changes with it.** The `--episodes` path in the commands, and the names of the sets in `CLAUDE.md`, `results.md`, `ideas.md` and `results/llm/first_dev/RESULTS.md`. The folders of `results/` are named after the sets and do not move.
 
-## To do: prompt 4 of the hybrid, written by the user
+## Prompt 4 of the hybrid, written by the user
 
 Written on 2026-12-11.
 

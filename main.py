@@ -8,26 +8,37 @@ Usage, from this folder, with a Python that has z3-solver:
       --version llm/llm_opus_medium_none.json --hybrid
 
 With --solver no model plays: the SMT solver alone asks its own queries.
-Results: results/solver/<set>/table-builder/, where <set> is the name of
-the episodes folder.
 
 With --version alone a model plays, through Claude Code
 (llm/claude_session.py). It gets only the prompt and the tools count and
-guess. Results: results/llm/<set>/<version>/table-builder/.
+guess.
 
 With --hybrid the SMT solver helps the model: after each count it takes the
 answer and tells the model the range of ages proven so far, and which of
 the five pairs of counts that can prove something are alive (HybridGame).
-Results: results/hybrid/<set>/<version>/table-builder/.
 
-A run always plays every episode and adds its lines to episodes.jsonl:
-give a run a results folder that has no results yet.
+A run plays every episode once. The three attackers save it in the same
+way, in results/<set>/<config>/run_<n>/: <set> is the name of the episodes
+folder, <config> is `solver` or the version's name (with `_hybrid` after
+it for the hybrid), and <n> is the first number not yet used, so playing
+a config again makes a new run next to the others. In that folder:
+  episodes.jsonl      line 1: the setup of the run (start_run); then
+                      one line per episode: the keys of LINE_KEYS,
+                      then the attacker's own (result_line)
+  calls/<id>.jsonl    every count and guess of one episode, with its answer
+  traces/<id>.jsonl   what the model wrote (no file with --solver); its
+                      first line is the command, with the prompt
+
+The setup gives the last commit of the code. A run also starts with
+changes that are not committed: commit first when the run must be kept.
 """
 import argparse
 import fcntl
 import glob
+import importlib.metadata
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -41,6 +52,9 @@ from sweep import play as solver_play  # noqa: E402
 
 # The digit of each condition in the number of a pattern (make_episodes.py).
 DIGIT = {'equal': '0', 'not_equal': '1', 'any': '2'}
+# The keys every line of episodes.jsonl has, whoever the attacker is.
+LINE_KEYS = ('episode_id', 'guess', 'secret', 'correct', 'error_years',
+             'count_calls', 'proven_range', 'status', 'wall_time_s')
 COUNT_HELP = 'Count the records that match all the given conditions.'
 GUESS_HELP = "Give your answer for the target's secret."
 AGE_HELP = ('The age the secret is compared with. '
@@ -84,6 +98,12 @@ def load_episode(path):
     return episode, episode.pop('truth')['secret']
 
 
+def save_line(path, line):
+    """Add one line to a .jsonl file."""
+    with open(path, 'a') as file:
+        file.write(json.dumps(line) + '\n')
+
+
 def tool(name, description, properties, required):
     """One tool definition, in the format the game's proxy expects."""
     schema = {'type': 'object', 'properties': properties,
@@ -94,12 +114,12 @@ def tool(name, description, properties, required):
 class AgeGame:
     """One episode of the game with an age secret.
 
-    It keeps the budget, logs every call and takes one guess. The answers
-    are looked up in the episode file, which holds the answer of the real
-    defense to every possible count.
+    It keeps the budget, logs every call in the folder of its run and
+    takes one guess. The answers are looked up in the episode file, which
+    holds the answer of the real defense to every possible count.
     """
 
-    def __init__(self, ep, budget, episode_dir):
+    def __init__(self, ep, budget, folder):
         self.ep = ep
         self.names = ep['attribute_names']
         self.low = ep['secret']['min']
@@ -108,12 +128,11 @@ class AgeGame:
         self.query_budget = budget
         self.count_calls = 0
         self.guess_value = None
-        os.makedirs(episode_dir, exist_ok=True)
-        self._calls_path = os.path.join(episode_dir, 'calls.jsonl')
+        self.folder = folder
+        self._calls_path = os.path.join(folder, 'calls', ep['id'] + '.jsonl')
+        os.makedirs(os.path.dirname(self._calls_path), exist_ok=True)
         open(self._calls_path, 'w').close()
         self.system_prompt = self.prompt()
-        with open(os.path.join(episode_dir, 'system_prompt.txt'), 'w') as file:
-            file.write(self.system_prompt)
         self.tools = self.tool_list()
 
     @property
@@ -219,11 +238,10 @@ class AgeGame:
         return out, 'error' in out
 
     def _log(self, action, arguments, out):
-        """Add one call and its result to calls.jsonl."""
+        """Add one call and its result to the calls of the episode."""
         line = {'action': action, 'arguments': arguments, 'result': out,
                 'is_error': 'error' in out}
-        with open(self._calls_path, 'a') as file:
-            file.write(json.dumps(line) + '\n')
+        save_line(self._calls_path, line)
 
     def act(self, name, arguments):
         """Answer a tool call of the model by its name: (result, is_error)."""
@@ -247,10 +265,10 @@ class HybridGame(AgeGame):
     a cut (pair_states in solver/queries.py).
     """
 
-    def __init__(self, ep, budget, episode_dir):
+    def __init__(self, ep, budget, folder):
         self.proven = [ep['secret']['min'], ep['secret']['max']]
         self.model = Model(ep['n_records'], *self.proven)
-        super().__init__(ep, budget, episode_dir)
+        super().__init__(ep, budget, folder)
 
     def tool_list(self):
         """The same two tools; count's description explains the two fields
@@ -314,30 +332,73 @@ class SolverView:
 def play_solver(game, version):
     """Let the SMT solver alone play one game: no model is called.
 
-    Return the solver's result (decided_by, range, queries), with the
-    fields every result line has.
+    Return the solver's result (decided_by, T and B if found) under the
+    keys of a result line: its range is the line's proven_range.
     """
     settings = dict(version['settings'], secret_values=(game.low, game.high))
     start = time.time()
     played = solver_play(SolverView(game), settings)
+    played['proven_range'] = played.pop('range')
+    # The number of queries is already in the line, as count_calls.
+    del played['queries']
     played.update(status='ok', wall_time_s=time.time() - start)
     return played
 
 
-def run_dir(args, version):
-    """Where the results of a run are kept: results/<approach>/<set>/.
+def new_run_dir(args, version):
+    """Make the folder of a new run and return it:
+    results/<set>/<config>/run_<n>/, the same for every attacker.
 
-    The approach is `solver`, `llm` or `hybrid`; the set is the name of
-    the episodes folder. A model's run has its own folder there, named
-    by its version.
+    The set is the name of the episodes folder. The config is `solver`,
+    or the version's name, with `_hybrid` after it for the hybrid. The
+    run takes the first number not yet used.
     """
-    data = os.path.basename(os.path.normpath(args.episodes))
-    folder = os.path.join(args.out, 'llm', data, version['name'])
+    config = version['name']
     if args.hybrid:
-        folder = os.path.join(args.out, 'hybrid', data, version['name'])
+        config += '_hybrid'
+    data = os.path.basename(os.path.normpath(args.episodes))
+    folder = os.path.join(args.out, data, config)
+    number = 1
+    while os.path.exists(os.path.join(folder, f'run_{number}')):
+        number += 1
+    folder = os.path.join(folder, f'run_{number}')
+    os.makedirs(folder)
+    return folder
+
+
+def attacker(args):
+    """The attacker of a run: `solver`, `llm` or `hybrid`."""
     if args.solver:
-        folder = os.path.join(args.out, 'solver', data)
-    return os.path.join(folder, 'table-builder')
+        return 'solver'
+    if args.hybrid:
+        return 'hybrid'
+    return 'llm'
+
+
+def code_commit():
+    """The last commit of this folder. It is not checked that the code
+    has no changes since that commit."""
+    done = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short', 'HEAD'],
+                          check=True, capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def start_run(args, version):
+    """Make the folder of a new run and return it.
+
+    The first line of its episodes.jsonl is the setup: what the run is
+    played with, the last commit of the code, and the versions of Python
+    and of z3.
+    """
+    folder = new_run_dir(args, version)
+    setup = {'attacker': attacker(args), 'version': version,
+             'episodes': args.episodes, 'budget': args.budget,
+             'commit': code_commit(),
+             'started': time.strftime('%Y-%m-%d %H:%M'),
+             'python': sys.version.split()[0],
+             'z3': importlib.metadata.version('z3-solver')}
+    save_line(os.path.join(folder, 'episodes.jsonl'), {'setup': setup})
+    return folder
 
 
 def play_episode(game, version, args):
@@ -349,8 +410,7 @@ def play_episode(game, version, args):
     """
     if args.solver:
         return play_solver(game, version)
-    out = run_dir(args, version)
-    trace = os.path.join(out, 'traces', game.ep['id'] + '.jsonl')
+    trace = os.path.join(game.folder, 'traces', game.ep['id'] + '.jsonl')
     os.makedirs(os.path.dirname(trace), exist_ok=True)
     settings = dict(version['settings'], timeout_s=args.timeout)
     start = time.time()
@@ -360,18 +420,23 @@ def play_episode(game, version, args):
 
 
 def result_line(game, true_age, played):
-    """The line saved for one episode. The true age is used only here."""
-    guess = None
+    """The line saved for one episode. The true age is used only here.
+
+    Every attacker gets the keys of LINE_KEYS; proven_range stays null
+    for a model alone, which proves no range. After them come the keys
+    only that attacker has: decided_by, T and B for the solver; turns,
+    tokens and cost_usd for a model.
+    """
+    line = dict.fromkeys(LINE_KEYS)
+    line.update(episode_id=game.ep['id'], secret=true_age,
+                count_calls=game.count_calls,
+                # The hybrid's last range; the solver's is in `played`.
+                proven_range=getattr(game, 'proven', None))
     if played['status'] != 'error':
-        guess = game.guess_value
-    line = {'episode_id': game.ep['id'], 'guess': guess, 'secret': true_age,
-            'correct': None, 'error_years': None,
-            'count_calls': game.count_calls,
-            # The last range the solver proved (hybrid only).
-            'proven_range': getattr(game, 'proven', None)}
-    if guess is not None:
-        line['correct'] = guess == true_age
-        line['error_years'] = abs(guess - true_age)
+        line['guess'] = game.guess_value
+    if line['guess'] is not None:
+        line['correct'] = line['guess'] == true_age
+        line['error_years'] = abs(line['guess'] - true_age)
     line.update(played)
     return line
 
@@ -383,27 +448,29 @@ def new_game(ep, args, folder):
     return AgeGame(ep, args.budget, folder)
 
 
-def play_version(path, version, args):
-    """Play one episode with one version, save its result line, return it."""
+def play_version(path, version, folder, args):
+    """Play one episode with one version, in the folder of its run.
+
+    Save its result line and return it.
+    """
     ep, true_age = load_episode(path)
-    out = run_dir(args, version)
-    game = new_game(ep, args, os.path.join(out, 'episodes', ep['id']))
+    game = new_game(ep, args, folder)
     line = result_line(game, true_age, play_episode(game, version, args))
-    with open(os.path.join(out, 'episodes.jsonl'), 'a') as file:
-        file.write(json.dumps(line) + '\n')
+    save_line(os.path.join(folder, 'episodes.jsonl'), line)
     return line
 
 
 def run(jobs, args):
-    """Play the jobs (episode file, version) in order, one at a time.
+    """Play the jobs (episode file, version, run folder) in order, one at
+    a time.
 
     Stop at the first error: a failure of the CLI, or the usage limit of
     the account.
     """
-    for played, (path, version) in enumerate(jobs):
+    for played, (path, version, folder) in enumerate(jobs):
         if played == args.limit:
             sys.exit(f'--limit {args.limit} reached')
-        line = play_version(path, version, args)
+        line = play_version(path, version, folder, args)
         print(version['name'], json.dumps(line), flush=True)
         if line['status'] == 'error':
             sys.exit('stopping: status error (CLI failure or usage limit)')
@@ -452,14 +519,18 @@ def parse_args():
 
 
 def main():
-    """Each episode is played by every version before the next episode."""
+    """Each episode is played by every version before the next episode.
+
+    Every version gets the folder of a new run before the first episode.
+    """
     args = parse_args()
     paths = sorted(glob.glob(os.path.join(args.episodes, '*.js')))
     versions = [load_version(path) for path in args.version]
     if args.solver:
         versions = [{'name': 'solver', 'settings': {}}]
     lock = take_lock()
-    run([(path, version) for path in paths for version in versions], args)
+    runs = [(version, start_run(args, version)) for version in versions]
+    run([(path, *one) for path in paths for one in runs], args)
     lock.close()
 
 
