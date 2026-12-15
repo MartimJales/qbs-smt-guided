@@ -168,9 +168,10 @@ def outcome(line):
 
 def outcome_section(config, runs):
     """The episodes of a config by outcome, over all its runs; nothing
-    for a config that does not decide by itself (a model)."""
+    for a config that does not decide by itself (a model): only the
+    solver's lines have `decided_by`."""
     lines = all_lines(runs)
-    if not any(line['decided_by'] for line in lines):
+    if 'decided_by' not in lines[0]:
         return []
     rows = []
     for name in OUTCOMES:
