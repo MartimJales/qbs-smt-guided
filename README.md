@@ -76,6 +76,7 @@ The solver sees the secret as a number in a range and cuts the range (`<= x`, `>
 
 | File | What it does |
 |---|---|
+| `scripts/tables.py` | Writes `results/tables.md` from the runs in `results/<set>/<config>/run_<n>/`: per set of episodes, one row per config over its runs, one row per episode, and the solver's episodes by outcome. Run it again after a run: no number in that file is typed by hand. It needs no z3. |
 | `scripts/make_episodes.py` | Generates the episode files. It asks every possible count query to the real defense and writes the answers to a `.js` file, so an episode is played with no server. The only code here that needs the `qbs-baselines` repository (the defense and the Adult data). |
 
 ### Documents
@@ -89,7 +90,7 @@ The solver sees the secret as a number in a range and cuts the range (`<= x`, `>
 
 ## Running
 
-`main.py` needs a Python with `z3-solver`. The LLM and hybrid attackers also need the Claude Code CLI, logged in.
+`main.py` needs a Python with `z3-solver`; the runs so far used Python 3.9 and `z3-solver` 5.3.3.0, and each new run saves both versions in its setup. The LLM and hybrid attackers also need the Claude Code CLI, logged in.
 
 ```
 python3 main.py --episodes first_dev --solver
@@ -97,7 +98,7 @@ python3 main.py --episodes first_dev --version llm/llm_opus_medium_none.json
 python3 main.py --episodes first_dev --version llm/llm_opus_medium_none.json --hybrid
 ```
 
-A run plays every episode of the folder and adds its lines to `episodes.jsonl`. It cannot continue an interrupted run, and it needs a results folder with no results yet.
+A run plays every episode of the folder once and saves it in a new folder, `run_<n>`: playing the same configuration again makes a new run next to the others. It cannot continue an interrupted run. A run does not start while `main.py`, `solver/`, `llm/` or `prompts/` have changes that are not committed: each run saves the commit of the code that played it.
 
 ## Episodes and results
 
@@ -112,8 +113,9 @@ Not in this repository: `test_episode/` (one age episode and its `.smt2` encodin
 
 | Folder | What it is |
 |---|---|
-| `results/solver/<set>/table-builder/` | One run of the solver alone. |
-| `results/llm/<set>/<version>/table-builder/` | One run of a model alone: `episodes.jsonl`, the prompt and calls of each episode, and the traces. |
-| `results/hybrid/<set>/<version>/table-builder/` | The same for the hybrid. |
+| `results/<set>/<config>/run_<n>/` | One run, saved in the same way by the three attackers. `<config>` is `solver`, the version's name for a model alone, or that name with `_hybrid` for the hybrid. |
+| `.../run_<n>/episodes.jsonl` | Line 1: the setup of the run (attacker, version, episodes, budget, commit of the code, versions of Python and z3). Then one line per episode, with the same keys for the three. |
+| `.../run_<n>/calls/<id>.jsonl` | Every count and guess of one episode, with its answer. |
+| `.../run_<n>/traces/<id>.jsonl` | What the model wrote in one episode (none for the solver). Its first line is the command given to the model, with the prompt. |
 
 The episode files are made with `scripts/make_episodes.py`, run from `qbs-baselines`.
