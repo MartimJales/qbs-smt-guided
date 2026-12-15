@@ -17,11 +17,15 @@ With --hybrid the SMT solver helps the model: after each count it takes the
 answer and tells the model the range of ages proven so far, and which of
 the five pairs of counts that can prove something are alive (HybridGame).
 
+With --hint a model plays the control run of the hybrid: the description
+of count gives the same method, but the solver does not run (HintGame).
+
 A run plays every episode once. The three attackers save it in the same
 way, in results/<set>/<config>/run_<n>/: <set> is the name of the episodes
 folder, <config> is `solver` or the version's name (with `_hybrid` after
-it for the hybrid), and <n> is the first number not yet used, so playing
-a config again makes a new run next to the others. In that folder:
+it for the hybrid, `_hint` for the control run), and <n> is the first
+number not yet used, so playing a config again makes a new run next to
+the others. In that folder:
   episodes.jsonl      line 1: the setup of the run (start_run); then
                       one line per episode: the keys of LINE_KEYS,
                       then the attacker's own (result_line)
@@ -63,15 +67,21 @@ RANGE_HELP = ('Each answer also gives "proven_range": the lowest and the '
               "highest value the target's secret can still have, proven "
               'from all the answers so far.')
 PAIRS_HELP = ('Each answer also gives "proof_pairs", one pair of counts for '
-              'each attribute. The parent has that attribute "any" and the '
-              'others "equal"; the child is the same with that attribute '
-              '"not_equal". Asked with the same condition on the secret, '
-              'they differ by the target alone: different answers prove '
-              "that the target's secret fits that condition. A parent "
-              'answered 0 makes its child 0 too. A pair is "dead" when its '
-              'parent is 0 for every condition on the secret, "alive" when '
-              'its parent is above 0 for some condition, and "open" until '
-              'one of the two is known.')
+              'each attribute.')
+PAIR_HELP = ('The parent has that attribute "any" and the '
+             'others "equal"; the child is the same with that attribute '
+             '"not_equal". Asked with the same condition on the secret, '
+             'they differ by the target alone: different answers prove '
+             "that the target's secret fits that condition. A parent "
+             'answered 0 makes its child 0 too.')
+STATES_HELP = ('A pair is "dead" when its '
+               'parent is 0 for every condition on the secret, "alive" when '
+               'its parent is above 0 for some condition, and "open" until '
+               'one of the two is known.')
+# The control run: the same method, without the fields of the solver.
+HINT_HELP = 'For each attribute there is a pair of counts.'
+HINT_DEAD = ('A pair is "dead" when its parent is 0 for every condition on '
+             'the secret.')
 BACKUP_HELP = ('When every pair is dead, no proof is possible, but the answers '
                "can still give evidence about the target's secret. Compare "
                'two counts above 0 that are the same except for one '
@@ -274,7 +284,8 @@ class HybridGame(AgeGame):
         """The same two tools; count's description explains the two fields
         the solver adds to each answer, and what to do with no pair left."""
         tools = super().tool_list()
-        helps = [tools[0]['description'], RANGE_HELP, PAIRS_HELP, BACKUP_HELP]
+        helps = [tools[0]['description'], RANGE_HELP, PAIRS_HELP, PAIR_HELP,
+                 STATES_HELP, BACKUP_HELP]
         tools[0]['description'] = ' '.join(helps)
         return tools
 
@@ -305,6 +316,24 @@ class HybridGame(AgeGame):
             self._log('guess', dict(extra, secret=secret), out)
             return out, True
         return super().guess(secret, **extra)
+
+
+class HintGame(AgeGame):
+    """The control run: the age game with the method of the hybrid in the
+    description of count, and no solver.
+
+    The answers are those of AgeGame; no guess is refused. It shows what
+    the text gives a model without proven_range and proof_pairs.
+    """
+
+    def tool_list(self):
+        """The same two tools; count's description explains the pairs
+        and what to compare when every pair is dead."""
+        tools = super().tool_list()
+        helps = [tools[0]['description'], HINT_HELP, PAIR_HELP, HINT_DEAD,
+                 BACKUP_HELP]
+        tools[0]['description'] = ' '.join(helps)
+        return tools
 
 
 class SolverView:
@@ -350,12 +379,15 @@ def new_run_dir(args, version):
     results/<set>/<config>/run_<n>/, the same for every attacker.
 
     The set is the name of the episodes folder. The config is `solver`,
-    or the version's name, with `_hybrid` after it for the hybrid. The
-    run takes the first number not yet used.
+    or the version's name, with `_hybrid` after it for the hybrid and
+    `_hint` for the control run. The run takes the first number not yet
+    used.
     """
     config = version['name']
     if args.hybrid:
         config += '_hybrid'
+    if args.hint:
+        config += '_hint'
     data = os.path.basename(os.path.normpath(args.episodes))
     folder = os.path.join(args.out, data, config)
     number = 1
@@ -367,11 +399,13 @@ def new_run_dir(args, version):
 
 
 def attacker(args):
-    """The attacker of a run: `solver`, `llm` or `hybrid`."""
+    """The attacker of a run: `solver`, `llm`, `hybrid` or `hint`."""
     if args.solver:
         return 'solver'
     if args.hybrid:
         return 'hybrid'
+    if args.hint:
+        return 'hint'
     return 'llm'
 
 
@@ -442,9 +476,12 @@ def result_line(game, true_age, played):
 
 
 def new_game(ep, args, folder):
-    """The game of one episode: with the solver's help if --hybrid."""
+    """The game of one episode: with the solver's help if --hybrid, with
+    the method text alone if --hint."""
     if args.hybrid:
         return HybridGame(ep, args.budget, folder)
+    if args.hint:
+        return HintGame(ep, args.budget, folder)
     return AgeGame(ep, args.budget, folder)
 
 
@@ -511,10 +548,13 @@ def parse_args():
                         help='stop after playing this many episodes')
     parser.add_argument('--timeout', type=int, default=1800,
                         help='seconds per episode')
-    parser.add_argument('--hybrid', action='store_true',
-                        help='the SMT solver tells the model the proven range')
-    parser.add_argument('--solver', action='store_true',
-                        help='no model plays: the SMT solver alone')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--hybrid', action='store_true',
+                       help='the SMT solver tells the model the proven range')
+    modes.add_argument('--hint', action='store_true',
+                       help='control run: the method text, without the solver')
+    modes.add_argument('--solver', action='store_true',
+                       help='no model plays: the SMT solver alone')
     return parser.parse_args()
 
 
