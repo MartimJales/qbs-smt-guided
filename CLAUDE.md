@@ -27,12 +27,13 @@ The diagrams of the solver and of the hybrid are in `sweep_workflow.md`. All thr
 | Haiku + solver | 6 | not run |
 | Opus alone | 8 and 9 (two runs) | not run |
 | Opus + text, no solver (`--hint`) | 7 | not run |
-| Opus + solver | 10, 9 and 9 (three runs) | not run |
+| Opus + solver | 10, 9 and 9 (three runs) | 86 (one run, 2026-12-15) |
 
 - One run each, but two of Opus alone and three of Opus + solver, in `results/first_dev/<config>/run_<n>/`; the tables are in `results/tables.md`. The runs of 2026-12-10 and 2026-12-11 gave 2, 2, 3, 8 and, for Opus + solver, 7 (range only; range and pairs) then 8 (the current code): with 10 episodes, a run or two is not a rate.
 - On 2026-12-15 Opus + solver was also the fastest model run (23 minutes against 38 for Opus alone) and used fewer counts (56 against 75 on average). It proved one age in 5 of the 10 episodes, all correct.
 - The control run (Opus + text, 2026-12-15): 7 exact, 9 within one year, mean error 2.9 years, against 8, 8 and 5.3 for Opus alone. The text alone did not give the hybrid's 10. Its two misses by one year (35 for 36, 39 for 38) are episodes the hybrid got exactly, one of them by a proof. One run each: not yet a rate.
 - Opus + solver over its three runs: the episodes are of two kinds, the same in every run. Where a proof pair is alive (6 episodes) it found 18 of 18 and the solver proved 12; where every pair is dead (4 episodes) it found 10 of 12 and nothing is proven. Both misses are `i46` and `i48`, of the second kind.
+- Opus + solver on `first_test` (2026-12-15, `results/first_test/llm_opus_medium_none_hybrid/run_1/`, code `7dc4404`): 86 of 100 exact, 87 within one year, mean error 2.2 years, 51 counts on average, 192 minutes. The solver proved one age in 48 episodes, all 48 correct; the range was narrowed but not to one age in 32 (25 exact) and stayed 17 to 90 in 20 (13 exact). No proven range excluded the true age. Per repetition 8 to 10 of 10, but 5 in repetition 18. In 7 of the 14 misses Opus guessed an end of the proven range (for example 41 in 41 to 90, true age 81).
 - When the solver decides (a proof, or the sweep with two ages left), it is right: 43 of 43 on `first_test`, and 5 of 5 proven ages in the hybrid pilots. No proven range has excluded the true age.
 - The solver's result depends on the attributes: from 8 of 10 to 1 of 10 across the ten sets of `first_test`. `first_dev` is a hard set.
 - In the hybrid pilots the range stayed 17 to 90 in 12 of 20 episodes (on 2026-12-15: 6 of 10 for Haiku, 4 of 10 for Opus): the LLM's own queries rarely give the solver something to prove from.
@@ -48,7 +49,7 @@ The diagrams of the solver and of the hybrid are in `sweep_workflow.md`. All thr
 **Open.**
 
 - The review of the code by the user: nothing in `solver/` or `main.py` is signed off.
-- The LLM alone and the hybrid on `first_test` (about 7 hours for Haiku, 11 for Opus): on hold.
+- Opus + solver on `first_test` is done (2026-12-15, 3.2 hours). The LLM alone, the control and Haiku on `first_test`: on hold. Without Opus alone on `first_test`, the 86 has only the solver's 46 to compare with.
 - Each age model has 2,368 unknowns (32 patterns times 74 ages); z3 takes up to a few seconds per check.
 - Five functions have 6 local variables if loop and `with` variables are counted; three `__init__` have no docstring.
 
@@ -81,7 +82,7 @@ The files:
 | `results/solver/first_dev/results_*.jsonl` | one line per episode for a run of the solver: `middle_cut` (always the middle cut) and `move_cut` (stuck cuts are left); run on 2026-12-10 |
 | `results/solver/first_dev/logs_move_cut/` | every query and answer of the `move_cut` run, one log per episode |
 | `results/solver/first_test/table-builder/` | the solver alone on `first_test`: `episodes.jsonl` and `episodes/<id>/` |
-| `first_test/` | the test set: 100 age episodes with 8,000 records (repetitions 10 to 19, targets 0 to 9, test sample 0; one set of 5 attributes per repetition), one file per episode; generated on 2026-12-10, played by the solver alone only. In repetitions 13 and 14 the known attribute `age` of the Adult data was renamed `countries-visited` in the files by hand, so it is not confused with the secret; `scripts/make_episodes.py` would write `age` again |
+| `first_test/` | the test set: 100 age episodes with 8,000 records (repetitions 10 to 19, targets 0 to 9, test sample 0; one set of 5 attributes per repetition), one file per episode; generated on 2026-12-10, played by the solver alone and once by Opus + solver (2026-12-15). In repetitions 13 and 14 the known attribute `age` of the Adult data was renamed `countries-visited` in the files by hand, so it is not confused with the secret; `scripts/make_episodes.py` would write `age` again |
 | `main.py` | plays age episodes with the LLM versions in `llm/` (Haiku, Sonnet, Opus), one episode at a time; the model gets only the prompt and the tools `count` and `guess`. With `--hybrid` the SMT solver helps the model: after each count it tells the model the range of ages proven so far, and a guess outside it is refused. With `--solver` no model plays: the SMT solver alone. The three save a run in the same way, in `results/<set>/<config>/run_<n>/` |
 | `prompts/llm/system_age.txt` | the system prompt of the age game |
 | `llm/claude_session.py` | starts one Claude Code session for one episode and reads what the model does; a copy of `qbs-baselines/attackers/claude_code.py` (2026-12-11), not brought to the Norm |

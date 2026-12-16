@@ -11,10 +11,11 @@ State on 2026-12-15, 15:20. Tick a task when it is done; the details of a task, 
 - [x] Run 2 (9 of 10 exact, 4 proven)
 - [x] Run 3 (9 of 10 exact, 3 proven)
 - [x] Run `scripts/tables.py` when run 3 ends (three runs: 10, 9 and 9 exact)
-- [ ] Run Opus + solver once on `first_test`, with the code as it is (the user, 2026-12-15: before the three questions below)
+- [x] Run Opus + solver once on `first_test`, with the code as it is (2026-12-15: 86 of 100 exact, 48 proven and all 48 correct, 192 minutes; the solver alone: 46)
 - [ ] Find why `i44` is never proven although one of its pairs is alive (ranges 31 to 90, 37 to 82, 17 to 90 in the three runs)
 - [ ] Find why Opus stopped after 24 counts in `i48`, run 3 (guess 54 for 46, 76 counts not used)
 - [ ] Find why Opus stopped at the range 72 to 85 in `i50`, run 2, where run 1 proved 85 (run 3 also stopped, at 73 to 85; and `i52` stopped at 38 to 47 in run 3)
+- [ ] Find why Opus guesses an end of the proven range when the range is still wide: 7 of the 14 misses on `first_test` (for example 41 in 41 to 90, true age 81; 45 in 17 to 45, true age 18)
 
 **To commit**
 
@@ -51,7 +52,7 @@ State on 2026-12-15, 15:20. Tick a task when it is done; the details of a task, 
 - [ ] Haiku alone (about 3.5 hours)
 - [ ] Haiku + solver (about 3 hours)
 - [ ] Opus alone (about 6 hours)
-- [ ] Opus + solver (about 4 hours)
+- [x] Opus + solver (2026-12-15, 3.2 hours: 86 of 100)
 
 **Cleanup**
 
